@@ -28,7 +28,7 @@ ads = ADS.ADS1115(i2c)
 ads.gain = 1
 
 # pH sensor P0 connected to ADS1115 A0
-ph_channel = AnalogIn(ads, ADS.P0)
+ph_channel = AnalogIn(ads, ADS.P3)
 turbidty_channel = AnalogIn(ads, ADS.P1)
 tds_channel = AnalogIn(ads, ADS.P2)
 
@@ -38,48 +38,45 @@ tds_channel = AnalogIn(ads, ADS.P2)
 # These are starter values only.
 # You should calibrate using pH 4.00, 7.00, and 10.00 solutions.
 PH_7_VOLTAGE = 2.50
-PH_SLOPE = -5.70
+PH_SLOPE = -15
 
 
 def read_temperature():
-    try:
-        temperature_c = temp_sensor.get_temperature()
-        return round(temperature_c, 2)
-    except Exception as e:
-        print("Temperature sensor error:", e)
-        return None
+    return round(temp_sensor.get_temperature(), 2)
 
 
 def read_ph():
-    try:
-        voltage = ph_channel.voltage
+   ph_voltage = ph_channel.voltage
 
-        # Approximate pH conversion
-        ph_value = 7 + ((voltage - PH_7_VOLTAGE) * PH_SLOPE)
+   # Approximate Conversion Formula
+   ph_value = (-15 * ph_voltage) + 53.6
 
-        return round(ph_value, 2), round(voltage, 3)
+   return round(ph_value, 2), round(ph_voltage, 3)
 
-    except Exception as e:
-        print("pH sensor error:", e)
-        return None, None
 def read_turbidity():
     try:
-        voltage = turbidity_channel.voltage
+        turbidity_voltage = turbidity_channel.voltage
 
-        # Approximate DFRobot-style turbidity conversion.
-        # This estimates NTU from voltage.
-        # You should calibrate this with your own clear/cloudy samples.
-        ntu = -1120.4 * voltage**2 + 5742.3 * voltage - 4352.9
+        if turbidity_voltage >= 2.2:
+            turbidity_status = "Clear"
+            turbidity = 0
+        elif turbidity_voltage >= 1.8:
+            turbidity_status = "Slightly Cloudy"
+            turbidity = 10
+        elif turbidity_voltage >= 1.5:
+            turbidity_status = "Cloudy"
+            turbidity = 50
+        else:
+            turbidity_status = "Very Cloudy"
+            turbidity = 100
 
-        # Prevent negative values
-        if ntu < 0:
-            ntu = 0
+        return turbidity, round(turbidity_voltage, 3), turbidity_status
 
-        return round(ntu, 1)
 
     except Exception as e:
         print("Turbidity sensor error:", e)
-        return None
+        return None, None, "Sensor Error"
+
 
 
 def read_tds():
