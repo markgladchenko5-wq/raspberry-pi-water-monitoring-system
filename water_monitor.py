@@ -121,7 +121,7 @@ def home():
     # -----------------------------
     if temperature is None:
         temp_status = "Sensor Error"
-        temp_class = "danger"
+        temp_class = "error"
         temp_note = "Temperature sensor is not detected."
     elif temperature < 5:
         temp_status = "Very Cold"
